@@ -10,8 +10,9 @@
 #           columns; org = catchment area, pc4/pc3 = the child's address)
 #   Output: loc$kaart_folder/
 #             jgz_kaart_estimates.rds  all estimates with exact n (internal, never export)
-#             jgz_kaart_results.rds    after the CBS rules (reason_of_na, n rounded)
-#             jgz_kaart_results.csv    same, for checking in Excel
+#             jgz_kaart_results.rds    after the CBS rules (reason_of_na, n rounded; internal)
+#             jgz_kaart_results.csv    same, for export: column masking instead of
+#                                    reason_of_na (export_reason_column in the config)
 #             internal/INTERNAL_jgz_kaart_*  the same for internal_orgs (org 12):
 #                                    internal use only, NEVER export (20-11-2026)
 #
@@ -76,7 +77,8 @@ results <- kaart_disclosure(estimates,
                             min_n_mean = cfg$kaart_min_n_mean, min_n_regression = cfg$kaart_min_n_regression,
                             min_count = cfg$kaart_min_count, round_n = cfg$kaart_round_n)
 saveRDS(results, file.path(loc$kaart_folder, "jgz_kaart_results.rds"))
-write.csv(results, file.path(loc$kaart_folder, "jgz_kaart_results.csv"), row.names = FALSE, na = "")
+write.csv(export_reasons(results, cfg$export_reason_column),
+          file.path(loc$kaart_folder, "jgz_kaart_results.csv"), row.names = FALSE, na = "")
 
 message("Estimates per region type and share published (not suppressed):")
 print(results %>%

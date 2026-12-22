@@ -3,12 +3,14 @@
 #
 # The SAME file is in Opportunity-Analysis-Gap, Opportunity-Analysis-Intragenerational
 # and Opportunity-Analysis-Map (src/lib/suppression_functions.R). Change it in all
-# three. Version: 2026-12-14.
+# three. Version: 2026-12-22.
 #
 # Every results table gets the column reason_of_na: ALL the reasons why a cell is
 # not published, ordered by code and separated by "; ", or NA when the cell is
 # published. Suppressed cells stay in the table with their statistics set to NA,
-# so every missing number in an export can be traced to its reason(s).
+# so every missing number can be traced to its reason(s). reason_of_na is internal
+# since 17-12-2026: export files get the column masking (a, b, c or empty) instead,
+# see export_reasons() at the end of this file.
 #
 # Reason codes (the same in every repository; the thresholds come from the config):
 #   0. no estimate                        the model gave no estimate (Map)
@@ -201,4 +203,41 @@ kaart_suppress <- function(data, regression, min_n_mean = 11, min_n_regression =
   data <- suppress_cells(data, reason, c("est", "lwr", "upr", "n"))
   data$n <- as.integer(round(data$n / round_n) * round_n)
   data
+}
+
+
+# ---- Export column ---------------------------------------------------------------
+
+# From reason_of_na to the codes of the export column "masking" (17-12-2026,
+# Bastian and Nils; CBS withheld reason_of_na because it says too much about the
+# suppressed value, e.g. est or sd is 0):
+#   a   no estimate, or too few observations   (codes 0 and 1)
+#   b   too few cases, est*n                   (code 2)
+#   c   too few non-cases, (1-est)*n           (code 3)
+#   NA  published, or suppressed for another reason (codes 4 to 8)
+# With several reasons the first of a, b, c that applies counts. A cell with both
+# 2 and 3 has fewer than 2 * min_count observations, so it gets a.
+masking_codes <- function(reason) {
+  has <- function(codes) grepl(paste0("(^|", REASON_SEP, ")[", codes, "]\\. "), reason)
+  out <- rep(NA_character_, length(reason))
+  out[has("3")] <- "c"
+  out[has("2")] <- "b"
+  out[has("01") | (has("2") & has("3"))] <- "a"
+  out
+}
+
+# The table as it is written to an export file. `column` (setting
+# export_reason_column): "masking" replaces reason_of_na by the column masking
+# (in the same place), "reason_of_na" keeps the full reasons (internal use only).
+# NULL (setting not in the config) is "masking".
+export_reasons <- function(data, column = "masking") {
+  if (is.null(column)) column <- "masking"
+  if (length(column) != 1 || !column %in% c("masking", "reason_of_na")) {
+    stop("export_reason_column must be \"masking\" or \"reason_of_na\"")
+  }
+  if (column == "reason_of_na" || !"reason_of_na" %in% names(data)) return(data)
+  out <- as.data.frame(data, stringsAsFactors = FALSE)
+  out$reason_of_na <- masking_codes(out$reason_of_na)
+  names(out)[names(out) == "reason_of_na"] <- "masking"
+  as_input_class(out, data)
 }

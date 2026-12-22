@@ -52,3 +52,20 @@ test_that("continuous outcomes: no rules 2/3, code 4 for est == 0, no link", {
   out <- kaart_suppress(g, regression = g$income_group != "all", group_col = "income_group")
   expect_equal(out$reason_of_na, c("4. est == 0", "4. est == 0", NA, NA))
 })
+
+test_that("export: reason_of_na becomes masking (a, b, c or NA)", {
+  reasons <- c(NA, "0. no estimate", "0. not computed: fewer than 50 obs in the subgroup",
+               "1. fewer than 50 obs; 2. est*n < 10", "2. est*n < 10; 6. sd == 0",
+               "3. (1-est)*n < 10; 7. fewer than 3 non-zero x values", "2. est*n < 10; 3. (1-est)*n < 10",
+               "4. est == 0", "5. n of school < 3", "6. sd == 0", "7. fewer than 3 non-zero x values",
+               REASON_COMPLEMENTARY)
+  codes <- c(NA, "a", "a", "a", "b", "c", "a", rep(NA, 5))
+  expect_identical(masking_codes(reasons), codes)
+  d <- data.frame(N = seq_along(reasons), reason_of_na = reasons, last = 1, stringsAsFactors = FALSE)
+  out <- export_reasons(d)
+  expect_identical(names(out), c("N", "masking", "last"))
+  expect_identical(out$masking, codes)
+  expect_identical(export_reasons(d, NULL), out)              # setting not in the config
+  expect_identical(export_reasons(d, "reason_of_na"), d)
+  expect_error(export_reasons(d, "masked"), "export_reason_column")
+})

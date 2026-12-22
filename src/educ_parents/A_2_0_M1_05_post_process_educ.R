@@ -31,6 +31,11 @@ expectation_grid <- read_rds(file.path(output_dir, "expectation_grid.rds"))
 # Suppressed cells: est, lwr, upr and n NA. n is rounded to tens.
 source(file.path("src", "lib", "suppression_functions.R"))
 
+# Column in the export files that tells why a cell is suppressed (17-12-2026):
+# "masking" (a/b/c, see export_reasons() in the shared file) or "reason_of_na"
+# (all reasons, internal use only)
+export_reason_column <- "masking"
+
 # PC4 areas with fewer than 3 schools
 postcodes <- c("9021", "8843", "4529", "9163")
 
@@ -64,7 +69,8 @@ for (oc in unique(expectation_grid$outcome)) {
   df <- expectation_grid %>% 
     filter(outcome == oc) %>% 
     select(outcome, binary, education_group, gender_group, migration_group, household_group, 
-           region_type, region_id, n, est, lwr, upr, reason_of_na)
+           region_type, region_id, n, est, lwr, upr, reason_of_na) %>%
+    export_reasons(export_reason_column)
   write_excel_csv(df, fp, na = "")
   pb$tick()
 }

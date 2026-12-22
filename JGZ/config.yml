@@ -87,6 +87,13 @@ default:
     kaart_min_count: 10
     kaart_round_n: 10
 
+    # Column in the export files that tells why a cell is suppressed (17-12-2026):
+    # "masking" (a = no estimate or too few observations, b = too few cases,
+    # c = too few non-cases, empty = published or another reason; put these
+    # definitions in the CBS output form) or "reason_of_na" (all reasons, internal
+    # use only: CBS withheld it). See export_reasons() in src/lib/suppression_functions.R.
+    export_reason_column: "masking"
+
   file_locations:
     # Cohort file of the preprocessing (Opportunity-Preprocessing, cohort jgz):
     # one row per child, outcomes m<age>_*, pc3/pc4/org per age. Input of the kaart.

@@ -51,7 +51,7 @@ of them. Differences to resolve first:
 
 ## Suppression (CBS output rules)
 
-Since 27-11-2026 every results table has the column `reason_of_na`: **all** the reasons why a cell is not published, ordered by code and separated by `; ` (e.g. `1. fewer than 50 obs; 2. est*n < 10`), or empty when the cell is published. Suppressed cells keep their row with the statistics set to `NA`, also in the export, so every missing number can be traced to its reason. The rules and codes are in `src/lib/suppression_functions.R`, a shared file that is the same in Opportunity-Analysis-Gap, -Intragenerational and -Map (`tests/testthat/test-structure.R` checks this when the repositories are cloned next to each other); the thresholds are in the config.
+Since 27-11-2026 every results table has the column `reason_of_na`: **all** the reasons why a cell is not published, ordered by code and separated by `; ` (e.g. `1. fewer than 50 obs; 2. est*n < 10`), or empty when the cell is published. Suppressed cells keep their row with the statistics set to `NA`, so every missing number can be traced to its reason. The rules and codes are in `src/lib/suppression_functions.R`, a shared file that is the same in Opportunity-Analysis-Gap, -Intragenerational and -Map (`tests/testthat/test-structure.R` checks this when the repositories are cloned next to each other); the thresholds are in the config.
 
 | Code | Reason |
 |---|---|
@@ -65,6 +65,8 @@ Since 27-11-2026 every results table has the column `reason_of_na`: **all** the 
 | `6. sd == 0` | no variation in the outcome (Gap, JGZ kloof, Intragenerational) |
 | `7. fewer than 3 non-zero x values` | (Intragenerational) |
 | `8. other cell of the gradient or group suppressed` | complementary suppression: a gradient (all bins) or group (all categories) is published whole or not at all; in Map also a regression cell (Low/Mid/High) whose mean ('all') fails 2 or 3 |
+
+**Export column (17-12-2026):** CBS withheld `reason_of_na`, because it says too much about the suppressed value. The export files therefore get the column `masking` in its place, made by `export_reasons()` in the shared file: `a` = no estimate or too few observations (codes 0 and 1), `b` = too few cases (code 2), `c` = too few non-cases (code 3), empty = published, or suppressed for another reason (codes 4 to 8). Put these definitions in the output form. With several reasons the first of a, b, c counts; a cell with both 2 and 3 gets `a`. The setting is `export_reason_column`, at the top of the rules in each `05_post_process` script and in `JGZ/config.yml` (`"masking"`, or `"reason_of_na"` for internal use). The JGZ `.rds` keeps `reason_of_na`.
 
 In Map the rules are applied in `05_post_process` (national kaart) and in `JGZ/Scripts/kaart/jgz_kaart_functions.R` (`kaart_disclosure()`, JGZ kaart, including the bereik outcomes), both with `kaart_suppress()`. A cell with one reason has the same text as before 27-11-2026; before, only the first rule that applied was recorded, rule 5 overwrote an earlier reason, and a cell without an estimate kept its `n` without a reason (now `0. no estimate`, `n` NA). Suppressed cells have `est`, `lwr`, `upr` and `n` NA; `n` is rounded to tens.
 
